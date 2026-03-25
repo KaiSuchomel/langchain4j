@@ -190,7 +190,7 @@ class GeminiService {
 
     private <T> T sendRequest(
             String url, String apiKey, @Nullable Object requestBody, Class<T> responseType, HttpMethod httpMethod) {
-        HttpRequest request = buildHttpRequest(url, apiKey, requestBody, httpMethod);
+        HttpRequest request = buildHttpRequest(url, apiKey, requestBody, httpMethod, false);
         return fromJson(httpClient.execute(request).body(), responseType);
     }
 
@@ -201,7 +201,7 @@ class GeminiService {
             boolean includeCodeExecutionOutput,
             Boolean returnThinking,
             StreamingChatResponseHandler handler) {
-        HttpRequest httpRequest = buildHttpRequest(url, apiKey, requestBody, POST);
+        HttpRequest httpRequest = buildHttpRequest(url, apiKey, requestBody, POST, true);
 
         GeminiStreamingResponseBuilder responseBuilder =
                 new GeminiStreamingResponseBuilder(includeCodeExecutionOutput, returnThinking);
@@ -257,7 +257,7 @@ class GeminiService {
         });
     }
 
-    private HttpRequest buildHttpRequest(String url, String apiKey, @Nullable Object body, HttpMethod method) {
+    private HttpRequest buildHttpRequest(String url, String apiKey, @Nullable Object body, HttpMethod method, boolean isStreaming) {
         var builder = HttpRequest.builder()
                 .method(method)
                 .url(url)
@@ -265,6 +265,9 @@ class GeminiService {
                 .addHeader("User-Agent", "LangChain4j");
         if (apiKey != null) {
             builder.addHeader(API_KEY_HEADER_NAME, apiKey);
+        }
+        if(isStreaming) {
+            builder.addHeader("Accept", "text/event-stream");
         }
         if (body != null) {
             builder.body(Json.toJson(body));
